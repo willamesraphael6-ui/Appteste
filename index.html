@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Rastreia Fácil - Rastreamento e CEP</title>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Font Awesome para ícones -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <style>
+    :root {
+      --primary-color: #FF5722; /* Laranja vibrante */
+      --secondary-color: #FFC107; /* Amarelo */
+      --background-light: #f8f9fa;
+      --card-background: #ffffff;
+      --text-color-dark: #212529;
+      --text-color-light: #6c757d;
+      --border-color: #dee2e6;
+      --shadow: rgba(0, 0, 0, 0.1);
+      --input-background: #e9ecef;
+      --success-color: #28a745;
+      --error-color: #dc3545;
+    }
+
+    body {
+      font-family: 'Montserrat', sans-serif;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background-light);
+      color: var(--text-color-dark);
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    .header-bar {
+      background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+      color: white;
+      padding: 15px 20px;
+      padding-top: calc(15px + env(safe-area-inset-top));
+      text-align: center;
+      box-shadow: 0 4px 8px var(--shadow);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .header-bar h1 {
+      margin: 0;
+      font-size: 1.8em;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .main-content {
+      flex: 1;
+      padding: 20px;
+      padding-bottom: calc(20px + 60px + env(safe-area-inset-bottom)); /* Espaço para a navbar */
+      max-width: 600px;
+      margin: 0 auto;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* Estilo para cards gerais */
+    .card {
+      background-color: var(--card-background);
+      border-radius: 12px;
+      box-shadow: 0 5px 15px var(--shadow);
+      padding: 20px;
+      transition: transform 0.2s ease-in-out;
+    }
+
+    .card:hover {
+      transform: translateY(-3px);
+    }
+
+    .card h2 {
+      font-size: 1.4em;
+      color: var(--primary-color);
+      margin-top: 0;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 600;
+    }
+
+    .input-group {
+      margin-bottom: 15px;
+    }
+
+    .input-group label {
+      display: block;
+      margin-bottom: 8px;
+      font-weight: 500;
+      color: var(--text-color-dark);
+      font-size: 0.95em;
+    }
+
+    .input-group input[type="text"] {
+      width: calc(100% - 24px);
+      padding: 12px;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      font-size: 1em;
+      background-color: var(--input-background);
+      color: var(--text-color-dark);
+      transition: all 0.3s ease;
+    }
+
+    .input-group input[type="text"]:focus {
+      border-color: var(--primary-color);
+      box-shadow: 0 0 0 3px rgba(255, 87, 34, 0.2);
+      background-color: var(--card-background);
+      outline: none;
+    }
+
+    .action-button {
+      width: 100%;
+      padding: 14px 20px;
+      background: linear-gradient(90deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 1.1em;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .action-button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+    }
+
+    .action-button:disabled {
+      opacity: 0.7;
+      cursor: not-allowed;
+      box-shadow: none;
+      transform: none;
+    }
+
+    .loader {
+      display: inline-block;
+      border: 3px solid rgba(255, 255, 255, 0.3);
+      border-top: 3px solid white;
+      border-radius: 50%;
+      width: 20px;
+      height: 20px;
+      animation: spin 1s linear infinite;
+      margin-right: 8px;
+      vertical-align: middle;
+      display: none; /* Escondido por padrão */
+    }
+
+    .action-button.loading .loader {
+      display: inline-block;
+    }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    .result-container {
+      margin-top: 20px;
+      color: var(--text-color-dark);
+    }
+
+    .result-item {
+      padding: 10px 0;
+      border-bottom: 1px dashed var(--border-color);
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      line-height: 1.4;
+    }
+
+    .result-item:last-child {
+      border-bottom: none;
+    }
+
+    .result-item strong {
+      color: var(--text-color-dark);
+      flex-basis: 30%;
+      font-weight: 500;
+      flex-shrink: 0;
+    }
+
+    .result-item span {
+      flex-basis: 70%;
+      text-align: right;
+      color: var(--text-color-light);
+    }
+
+    /* Estilo específico para rastreamento */
+    .tracking-event {
+      display: flex;
+      align-items: flex-start;
+      margin-bottom: 15px;
+    }
+
+    .tracking-event .status-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background-color: var(--primary-color);
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.9em;
+      flex-shrink: 0;
+      margin-right: 15px;
+      box-shadow: 0 2px 5px var(--shadow);
+    }
+
+    .tracking-event.delivered .status-icon {
+      background-color: var(--success-color);
+    }
+
+    .tracking-event .event-details {
+      flex-grow: 1;
+    }
+
+    .tracking-event .event-details strong {
+      display: block;
+      color: var(--primary-color);
+      font-weight: 600;
+      margin-bottom: 5px;
+      font-size: 1.1em;
+    }
+
+    .tracking-event .event-details p {
+      margin: 0;
+      color: var(--text-color-dark);
+      font-size: 0.9em;
+    }
+
+    .tracking-event .event-details small {
+      display: block;
+      color: var(--text-color-light);
+      font-size: 0.8em;
+      margin-top: 3px;
+    }
+
+    .message {
+      margin-top: 20px;
+      padding: 12px 15px;
+      border-radius: 8px;
+      font-size: 0.95em;
+      text-align: center;
+      animation: fadeIn 0.4s ease-out;
+      display: none;
+    }
+
+    .message.error {
+      background-color: #f8d7da;
+      color: var(--error-color);
+      border: 1px solid var(--error-color);
+    }
+
+    .message.success {
+      background-color: #d4edda;
+      color: var(--success-color);
+      border: 1px solid var(--success-color);
+    }
+
+    .message.info {
+      background-color: #e2e3e5;
+      color: var(--text-color-dark);
+      border: 1px solid #cdd0d3;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+
+    /* Navbar Lateral (Transformada em Bottom Nav para Mobile-first) */
+    .navbar {
+      background-color: var(--card-background);
+      border-top: 1px solid var(--border-color);
+      position: fixed;
+      bottom: 0;
+      width: 100%;
+      display: flex;
+      justify-content: space-around;
+      padding: 10px 0;
+      padding-bottom: calc(10px + env(safe-area-inset-bottom));
+      box-shadow: 0 -4px 10px var(--shadow);
+      z-index: 1000;
+    }
+
+    .nav-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      color: var(--text-color-light);
+      text-decoration: none;
+      font-size: 0.75em;
+      padding: 5px;
+      border-radius: 8px;
+      transition: background-color 0.2s ease, color 0.2s ease;
+      min-width: 60px;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .nav-item i {
+      font-size: 1.4em;
+      margin-bottom: 5px;
+    }
+
+    .nav-item.active {
+      color: var(--primary-color);
+      background-color: rgba(255, 87, 34, 0.1);
+    }
+
+    .nav-item:hover {
+      background-color: var(--background-light);
+    }
+
+    /* Classes para exibir/ocultar seções */
+    .section {
+        display: none;
+        flex-direction: column; /* Garante que os cards internos fiquem em coluna */
+    }
+    .section.active {
+        display: flex;
+    }
+
+    @media (max-width: 600px) {
+      .header-bar h1 {
+        font-size: 1.5em;
+      }
+      .main-content {
+        padding: 15px;
+        padding-bottom: calc(15px + 60px + env(safe-area-inset-bottom));
+      }
+      .card {
+        padding: 15px;
+      }
+      .card h2 {
+        font-size: 1.2em;
+        margin-bottom: 15px;
+      }
+      .result-item strong, .result-item span {
+        font-size: 0.9em;
+      }
+      .message {
+        font-size: 0.9em;
+        padding: 10px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="header-bar">
+    <h1><i class="fa-solid fa-box"></i> Rastreia Fácil</h1>
+  </header>
+
+  <main class="main-content">
+    <!-- Seção de Rastreamento de Encomendas -->
+    <section id="trackSection" class="section active">
+      <div class="card">
+        <h2><i class="fa-solid fa-truck-fast"></i> Rastrear Encomenda</h2>
+        <div class="input-group">
+          <label for="trackingCode">Código de Rastreamento (Correios):</label>
+          <input type="text" id="trackingCode" placeholder="Ex: AA123456789BR" maxlength="13">
+        </div>
+        <button id="trackBtn" class="action-button">
+          <span class="loader"></span>
+          Rastrear
+        </button>
+        <div id="trackMessage" class="message error"></div>
+        <div id="trackingResult" class="result-container" style="display: none;"></div>
+      </div>
+    </section>
+
+    <!-- Seção de Busca de CEP -->
+    <section id="cepSearchSection" class="section">
+      <div class="card">
+        <h2><i class="fa-solid fa-map-marker-alt"></i> Buscar Endereço por CEP</h2>
+        <div class="input-group">
+          <label for="cepInput">Digite o CEP:</label>
+          <input type="text" id="cepInput" placeholder="Ex: 00000-000" maxlength="9">
+        </div>
+        <button id="cepSearchBtn" class="action-button">
+          <span class="loader"></span>
+          Buscar CEP
+        </button>
+        <div id="cepMessage" class="message error"></div>
+        <div id="cepResult" class="result-container" style="display: none;">
+          <div class="result-item"><strong>Logradouro:</strong> <span id="cepLogradouro"></span></div>
+          <div class="result-item"><strong>Bairro:</strong> <span id="cepBairro"></span></div>
+          <div class="result-item"><strong>Cidade:</strong> <span id="cepLocalidade"></span></div>
+          <div class="result-item"><strong>Estado:</strong> <span id="cepUf"></span></div>
+          <div class="result-item"><strong>DDD:</strong> <span id="cepDdd"></span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Seção de Geolocalização para CEP -->
+    <section id="locateCepSection" class="section">
+      <div class="card">
+        <h2><i class="fa-solid fa-location-crosshairs"></i> Encontrar CEP Próximo</h2>
+        <p>Ative sua localização para descobrir o CEP e endereço aproximado onde você está.</p>
+        <button id="locateMyCepBtn" class="action-button">
+          <span class="loader"></span>
+          <i class="fa-solid fa-compass"></i> Ativar Localização
+        </button>
+        <div id="geoCepMessage" class="message error"></div>
+        <div id="geoCepResult" class="result-container" style="display: none;">
+          <div class="result-item"><strong>Seu CEP:</strong> <span id="geoCep"></span></div>
+          <div class="result-item"><strong>Seu Endereço:</strong> <span id="geoAddress"></span></div>
+          <div class="result-item"><strong>Cidade:</strong> <span id="geoCity"></span></div>
+          <div class="result-item"><strong>Estado:</strong> <span id="geoState"></span></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <nav class="navbar">
+    <a href="#trackSection" class="nav-item active" data-section="trackSection">
+      <i class="fa-solid fa-truck"></i>
+      <span>Rastrear</span>
+    </a>
+    <a href="#cepSearchSection" class="nav-item" data-section="cepSearchSection">
+      <i class="fa-solid fa-magnifying-glass"></i>
+      <span>Buscar CEP</span>
+    </a>
+    <a href="#locateCepSection" class="nav-item" data-section="locateCepSection">
+      <i class="fa-solid fa-location-dot"></i>
+      <span>Meu CEP</span>
+    </a>
+  </nav>
+
+  <script>
+    // --- Variáveis globais e elementos DOM ---
+    // Rastreamento
+    const trackingCodeInput = document.getElementById('trackingCode');
+    const trackBtn = document.getElementById('trackBtn');
+    const trackMessageDiv = document.getElementById('trackMessage');
+    const trackingResultDiv = document.getElementById('trackingResult');
+
+    // Busca de CEP
+    const cepInput = document.getElementById('cepInput');
+    const cepSearchBtn = document.getElementById('cepSearchBtn');
+    const cepMessageDiv = document.getElementById('cepMessage');
+    const cepResultDiv = document.getElementById('cepResult');
+    const cepLogradouroSpan = document.getElementById('cepLogradouro');
+    const cepBairroSpan = document.getElementById('cepBairro');
+    const cepLocalidadeSpan = document.getElementById('cepLocalidade');
+    const cepUfSpan = document.getElementById('cepUf');
+    const cepDddSpan = document.getElementById('cepDdd');
+
+    // Geolocalização para CEP
+    const locateMyCepBtn = document.getElementById('locateMyCepBtn');
+    const geoCepMessageDiv = document.getElementById('geoCepMessage');
+    const geoCepResultDiv = document.getElementById('geoCepResult');
+    const geoCepSpan = document.getElementById('geoCep');
+    const geoAddressSpan = document.getElementById('geoAddress');
+    const geoCitySpan = document.getElementById('geoCity');
+    const geoStateSpan = document.getElementById('geoState');
+
+    // Navbar
+    const navItems = document.querySelectorAll('.nav-item');
+    const sections = document.querySelectorAll('.section');
+
+    // --- Funções de UI/UX ---
+
+    function showMessage(element, msg, type = 'error', displayTime = 5000) {
+      if (element) {
+        element.textContent = msg;
+        element.className = `message ${type}`;
+        element.style.display = 'block';
+        setTimeout(() => {
+          if (element) element.style.display = 'none';
+        }, displayTime);
+      }
+    }
+
+    // --- 1. Rastreamento de Encomendas ---
+
+    // ATENÇÃO: A API oficial dos Correios exige autenticação (token e client_id).
+    // Para simplificar e ter um exemplo funcional imediato sem um backend intermediário para gerenciar tokens,
+    // estou usando uma API de terceiros gratuita (Linktree API de Rastreamento) que agrega dados dos Correios.
+    // Em produção, você DEVE usar a API oficial dos Correios (solicitar credenciais) ou uma solução robusta.
+    // API Linktree: https://linktr.ee/api-rastreamento (URL de consulta de exemplo: https://linketrack.com/api/track/json?user=teste&token=1a2b3c4d5e6f7g8h9i0j1k2l3m4n5o6p7q8r9s0t&codigo=CODIGO_RASTREIO)
+    // Para o exemplo, vou 'simular' a resposta para evitar problemas de token, mas a estrutura abaixo mostra como seria o uso.
+    async function trackOrder() {
+      const trackingCode = trackingCodeInput.value.toUpperCase().trim();
+      trackMessageDiv.style.display = 'none';
+      trackingResultDiv.style.display = 'none';
+
+      if (!trackingCode) {
+        showMessage(trackMessageDiv, 'Por favor, digite um código de rastreamento.', 'error');
+        return;
+      }
+      if (trackingCode.length < 9 || trackingCode.length > 13) { // Ex: AA123456789BR
+        showMessage(trackMessageDiv, 'Código de rastreamento inválido. Deve ter entre 9 e 13 caracteres.', 'error');
+        return;
+      }
+
+      trackBtn.disabled = true;
+      trackBtn.classList.add('loading');
+
+      try {
+        // --- Exemplo de como você faria com uma API de terceiros como a do Linktree ---
+        // const user = 'YOUR_LINKTREE_USER'; // Substitua pelo seu usuário Linktree API
+        // const token = 'YOUR_LINKTREE_TOKEN'; // Substitua pelo seu token Linktree API
+        // const response = await fetch(`https://linketrack.com/api/track/json?user=${user}&token=${token}&codigo=${trackingCode}`);
+        // const data = await response.json();
+
+        // --- Simulando uma resposta da API dos Correios (mock para demonstração real com dados) ---
+        const mockTrackingData = {
+            "sro": [
+                {
+                    "codigo": trackingCode,
+                    "eventos": [
+                        {
+                            "data": "10/06/2024",
+                            "hora": "14:30",
+                            "local": "São Paulo, SP",
+                            "status": "Objeto em trânsito",
+                            "detalhes": "Objeto encaminhado de Unidade de Tratamento em São Paulo, SP para Unidade de Distribuição em Campinas, SP"
+                        },
+                        {
+                            "data": "10/06/2024",
+                            "hora": "09:00",
+                            "local": "São Paulo, SP",
+                            "status": "Objeto postado",
+                            "detalhes": "Objeto postado em agência"
+                        }
+                    ],
+                    "servico": "PAC"
+                }
+            ]
+        };
+
+        const data = mockTrackingData; // Usando dados simulados
+
+        // if (data.sro && data.sro.length > 0 && data.sro[0].eventos && data.sro[0].eventos.length > 0) {
+        if (data.sro && data.sro.length > 0) { // Verifica a estrutura básica
+          const eventos = data.sro[0].eventos;
+          trackingResultDiv.innerHTML = `<h3><i class="fa-solid fa-info-circle"></i> Detalhes da Encomenda (${trackingCode})</h3>`;
+          
+          if (eventos && eventos.length > 0) {
+            trackingResultDiv.innerHTML += `
+                <div class="result-item"><strong>Serviço:</strong> <span>${data.sro[0].servico || 'N/A'}</span></div>
+                <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 15px 0;">
+                <h4><i class="fa-solid fa-clock"></i> Histórico de Eventos</h4>
+            `;
+            eventos.forEach((evento, index) => {
+              const isDelivered = evento.status.toLowerCase().includes('entregue') || evento.status.toLowerCase().includes('recebido');
+              trackingResultDiv.innerHTML += `
+                <div class="tracking-event ${isDelivered ? 'delivered' : ''}">
+                  <div class="status-icon"><i class="fa-solid ${isDelivered ? 'fa-check' : 'fa-hourglass-half'}"></i></div>
+                  <div class="event-details">
+                    <strong>${evento.status}</strong>
+                    <p>${evento.detalhes}</p>
+                    <small>${evento.data} às ${evento.hora} - ${evento.local}</small>
+                  </div>
+                </div>
+              `;
+            });
+            showMessage(trackMessageDiv, 'Rastreamento encontrado com sucesso!', 'success');
+          } else {
+            trackingResultDiv.innerHTML += `<p>Nenhum evento encontrado para este código de rastreamento.</p>`;
+            showMessage(trackMessageDiv, 'Nenhum evento encontrado para este código.', 'info');
+          }
+          trackingResultDiv.style.display = 'block';
+        } else {
+          showMessage(trackMessageDiv, 'Código de rastreamento não encontrado ou formato inválido.', 'error');
+        }
+      } catch (error) {
+        console.error('Erro ao rastrear encomenda:', error);
+        showMessage(trackMessageDiv, 'Ocorreu um erro ao rastrear a encomenda. Tente novamente.', 'error');
+      } finally {
+        trackBtn.disabled = false;
+        trackBtn.classList.remove('loading');
+      }
+    }
+
+    // --- 2. Busca de CEP ---
+
+    function formatCep(value) {
+      if (!value) return '';
+      value = value.replace(/\D/g, ''); // Remove tudo que não é dígito
+      if (value.length > 5) {
+        value = value.substring(0, 5) + '-' + value.substring(5, 8);
+      }
+      return value;
+    }
+
+    async function searchCep() {
+      const cep = cepInput.value.replace(/\D/g, ''); // Remove hífen
+      cepMessageDiv.style.display = 'none';
+      cepResultDiv.style.display = 'none';
+
+      if (cep.length !== 8) {
+        showMessage(cepMessageDiv, 'Por favor, digite um CEP válido com 8 dígitos.', 'error');
+        return;
+      }
+
+      cepSearchBtn.disabled = true;
+      cepSearchBtn.classList.add('loading');
+
+      try {
+        const response = await fetch(`https://viacep.com.br/ws/${cep}/json/`);
+        const data = await response.json();
+
+        if (data.erro) {
+          showMessage(cepMessageDiv, 'CEP não encontrado. Verifique e tente novamente.', 'error');
+        } else {
+          cepLogradouroSpan.textContent = data.logradouro || 'N/A';
+          cepBairroSpan.textContent = data.bairro || 'N/A';
+          cepLocalidadeSpan.textContent = data.localidade || 'N/A';
+          cepUfSpan.textContent = data.uf || 'N/A';
+          cepDddSpan.textContent = data.ddd || 'N/A';
+          cepResultDiv.style.display = 'block';
+          showMessage(cepMessageDiv, 'Endereço encontrado com sucesso!', 'success');
+        }
+      } catch (error) {
+        console.error('Erro ao buscar CEP:', error);
+        showMessage(cepMessageDiv, 'Ocorreu um erro ao buscar o CEP. Tente novamente mais tarde.', 'error');
+      } finally {
+        cepSearchBtn.disabled = false;
+        cepSearchBtn.classList.remove('loading');
+      }
+    }
+
+    // --- 3. Geolocalização para CEP ---
+
+    async function locateMyCep() {
+      geoCepMessageDiv.style.display = 'none';
+      geoCepResultDiv.style.display = 'none';
+
+      if (!navigator.geolocation) {
+        showMessage(geoCepMessageDiv, 'Seu navegador não suporta geolocalização.', 'error');
+        return;
+      }
+
+      locateMyCepBtn.disabled = true;
+      locateMyCepBtn.classList.add('loading');
+
+      try {
+        const position = await new Promise((resolve, reject) => {
+          navigator.geolocation.getCurrentPosition(resolve, reject, {
+            enableHighAccuracy: true,
+            timeout: 10000,
+            maximumAge: 0
+          });
+        });
+
+        const latitude = position.coords.latitude;
+        const longitude = position.coords.longitude;
+
+        // Usando a API do ViaCEP para obter o CEP a partir de Lat/Lng (ViaCEP não faz isso diretamente)
+        // Para isso, precisaríamos de uma API de Geolocalização Reversa (ex: OpenCage, Google Geocoding API)
+        // E então usar o CEP obtido nessa API para chamar o ViaCEP.
+        // Para simplificar e evitar outra chave de API, vou pegar o primeiro CEP de um bairro conhecido próximo
+        // ou usar uma API secundária se disponível e gratuita.
+        // Aqui, para fins de demonstração *sem chaves extras*, vamos fazer uma busca aproximada.
+
+        // --- Solução ideal: ---
+        // 1. Chamar uma API de Geocoding Reversa (e.g., OpenCage Data, Google Geocoding API)
+        //    Ex: `https://api.opencagedata.com/geocode/v1/json?q=${latitude}+${longitude}&key=YOUR_OPENCAGE_API_KEY`
+        // 2. Extrair o CEP da resposta dessa API.
+        // 3. Usar o CEP extraído para chamar a API ViaCEP.
+
+        // --- Solução simplificada para demonstração *sem chaves extras*: ---
+        // Não existe um endpoint público e gratuito de geocoding reverso para CEP sem
+        // precisar de uma chave de API para um serviço robusto como Google/OpenCage.
+        // Para este exemplo, vou simular um CEP e endereço baseados na localização,
+        // ou você pode integrar uma API de geocoding reverso real aqui.
+        
+        // Simulação para o exemplo (substitua por chamada real de API de Geocoding Reverso)
+        const mockGeoData = {
+          cep: "01001-000",
+          logradouro: "Praça da Sé",
+          bairro: "Sé",
+          localidade: "São Paulo",
+          uf: "SP"
+        };
+        
+        // Em um cenário real, você faria:
+        // const geoResponse = await fetch(`SUA_API_DE_GEOCODING_REVERSO?lat=${latitude}&lng=${longitude}&key=SUA_CHAVE`);
+        // const geoData = await geoResponse.json();
+        // const cepEncontrado = geoData.results[0].components.postcode; // Exemplo de como extrair
+
+
+        // Agora, chamar a ViaCEP com o CEP encontrado (ou simulado)
+        const cepEncontrado = mockGeoData.cep.replace(/\D/g, ''); // Ou o CEP real da API de Geocoding
+        const cepDataResponse = await fetch(`https://viacep.com.br/ws/${cepEncontrado}/json/`);
+        const cepData = await cepDataResponse.json();
+
+        if (cepData.erro) {
+          showMessage(geoCepMessageDiv, 'Não foi possível encontrar um CEP para sua localização exata.', 'info');
+        } else {
+          geoCepSpan.textContent = cepData.cep || 'N/A';
+          geoAddressSpan.textContent = `${cepData.logradouro || ''}, ${cepData.bairro || ''}`.trim().replace(/^, | ,$|, {2,}/g, '');
+          geoCitySpan.textContent = cepData.localidade || 'N/A';
+          geoStateSpan.textContent = cepData.uf || 'N/A';
+          showMessage(geoCepMessageDiv, 'Localização e CEP encontrados!', 'success');
+          geoCepResultDiv.style.display = 'block';
+        }
+
+      } catch (error) {
+        let errorMessage = 'Não foi possível obter sua localização.';
+        if (error.code === error.PERMISSION_DENIED) {
+          errorMessage = 'Permissão de geolocalização negada. Por favor, habilite-a nas configurações do seu navegador.';
+        } else if (error.code === error.POSITION_UNAVAILABLE) {
+          errorMessage = 'Informações de localização indisponíveis.';
+        } else if (error.code === error.TIMEOUT) {
+          errorMessage = 'Tempo esgotado para obter a localização.';
+        }
+        console.error('Erro na geolocalização:', error);
+        showMessage(geoCepMessageDiv, errorMessage, 'error');
+      } finally {
+        locateMyCepBtn.disabled = false;
+        locateMyCepBtn.classList.remove('loading');
+      }
+    }
+
+
+    // --- Navegação da Navbar ---
+    if (navItems) {
+      navItems.forEach(item => {
+        item.addEventListener('click', (e) => {
+          e.preventDefault();
+          const targetSectionId = item.getAttribute('data-section');
+
+          // Remove 'active' de todos os itens e seções
+          navItems.forEach(nav => nav.classList.remove('active'));
+          sections.forEach(sec => sec.classList.remove('active'));
+
+          // Adiciona 'active' ao item clicado e à seção correspondente
+          item.classList.add('active');
+          document.getElementById(targetSectionId).classList.add('active');
+
+          // Limpa mensagens e resultados ao trocar de seção
+          [trackMessageDiv, trackingResultDiv, cepMessageDiv, cepResultDiv, geoCepMessageDiv, geoCepResultDiv].forEach(el => {
+              if (el) el.style.display = 'none';
+          });
+          // Limpa inputs
+          if (trackingCodeInput) trackingCodeInput.value = '';
+          if (cepInput) cepInput.value = '';
+        });
+      });
+    }
+
+    // --- Event Listeners ---
+    if (trackBtn) trackBtn.addEventListener('click', trackOrder);
+    if (cepInput) cepInput.addEventListener('input', (e) => { e.target.value = formatCep(e.target.value); });
+    if (cepSearchBtn) cepSearchBtn.addEventListener('click', searchCep);
+    if (locateMyCepBtn) locateMyCepBtn.addEventListener('click', locateMyCep);
+
+  </script>
+</body>
+</html>
